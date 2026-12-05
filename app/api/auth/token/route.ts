@@ -3,7 +3,13 @@ import { getServerSession } from "next-auth/next";
 import jwt from "jsonwebtoken";
 import { authOptions } from "../[...nextauth]/route";
 
-const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key";
+const JWT_SECRET = (() => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error("JWT_SECRET environment variable is required");
+  }
+  return secret;
+})();
 
 export async function POST(request: Request) {
   try {

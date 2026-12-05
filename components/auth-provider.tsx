@@ -34,10 +34,21 @@ function AuthSync() {
                 window.dispatchEvent(new Event("user-updated"))
             }
         } else if (status === "unauthenticated") {
-            // Clear synced user when NextAuth session ends
-            localStorage.removeItem("answerly-user")
-            localStorage.removeItem("answerly-token")
-            window.dispatchEvent(new Event("user-updated"))
+            // Only clear synced user when NextAuth session ends AND the user is an OAuth user
+            const existing = localStorage.getItem("answerly-user")
+            if (existing) {
+                try {
+                    const parsed = JSON.parse(existing)
+                    // Only clear if the user logged in via OAuth (google/github)
+                    if (parsed.provider === "google" || parsed.provider === "github") {
+                        localStorage.removeItem("answerly-user")
+                        localStorage.removeItem("answerly-token")
+                        window.dispatchEvent(new Event("user-updated"))
+                    }
+                } catch (error) {
+                    console.error("Failed to parse answerly-user from localStorage", error)
+                }
+            }
         }
     }, [session, status])
 

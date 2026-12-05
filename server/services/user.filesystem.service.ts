@@ -9,6 +9,7 @@ import { v4 as uuidv4 } from "uuid";
 
 const JWT_SECRET: string = process.env.JWT_SECRET || "your-secret-key";
 const SALT_ROUNDS: number = 10;
+const isDevelopment = process.env.NODE_ENV === 'development';
 
 // Define the data directory
 const DATA_DIR: string = path.join(process.cwd(), 'data');
@@ -104,10 +105,14 @@ const ensureDataDirectory = async (): Promise<void> => {
 const readUsersFile = async (): Promise<IUser[]> => {
   try {
     await ensureDataDirectory();
-  console.log('[user.filesystem] readUsersFile: reading', USERS_FILE);
+  if (isDevelopment) {
+    console.log('[user.filesystem] readUsersFile: reading', USERS_FILE);
+  }
   const data: string = await fs.readFile(USERS_FILE, 'utf-8');
   const parsed = JSON.parse(data) as IUser[];
-  console.log('[user.filesystem] readUsersFile: loaded', parsed.length, 'users');
+  if (isDevelopment) {
+    console.log('[user.filesystem] readUsersFile: loaded', parsed.length, 'users');
+  }
   return parsed;
   } catch (error: any) {
     if (error.code === 'ENOENT') {
@@ -120,9 +125,13 @@ const readUsersFile = async (): Promise<IUser[]> => {
 const writeUsersFile = async (users: IUser[]): Promise<void> => {
   try {
   await ensureDataDirectory();
-  console.log('[user.filesystem] writeUsersFile: writing', USERS_FILE, 'usersCount=', users.length);
+  if (isDevelopment) {
+    console.log('[user.filesystem] writeUsersFile: writing', USERS_FILE, 'usersCount=', users.length);
+  }
   await fs.writeFile(USERS_FILE, JSON.stringify(users, null, 2));
-  console.log('[user.filesystem] writeUsersFile: write complete');
+  if (isDevelopment) {
+    console.log('[user.filesystem] writeUsersFile: write complete');
+  }
   } catch (error: any) {
     throw new FileSystemUserError(`Failed to write users file: ${error.message}`);
   }
@@ -189,7 +198,9 @@ export const registerUser = async (
 
     users.push(newUser);
     await writeUsersFile(users);
-    console.log('[user.filesystem] registerUser: user added', { id: newUser.id, email: newUser.email });
+    if (isDevelopment) {
+      console.log('[user.filesystem] registerUser: user added', { id: newUser.id, email: newUser.email });
+    }
 
     // Mirror to MongoDB asynchronously (best-effort). Do not block registration on DB.
     (async () => {
@@ -207,9 +218,13 @@ export const registerUser = async (
             updatedAt: newUser.updatedAt,
           });
           await doc.save();
-          console.log('[user.filesystem] registerUser: mirrored to DB', { email: newUser.email });
+          if (isDevelopment) {
+            console.log('[user.filesystem] registerUser: mirrored to DB', { email: newUser.email });
+          }
         } else {
-          console.log('[user.filesystem] registerUser: DB already has email, skipping mirror', { email: newUser.email });
+          if (isDevelopment) {
+            console.log('[user.filesystem] registerUser: DB already has email, skipping mirror', { email: newUser.email });
+          }
         }
       } catch (err: any) {
         console.error('[user.filesystem] registerUser: mirror to DB failed', err && (err.message || err));
@@ -369,7 +384,9 @@ export const requestPasswordReset = async (email: string): Promise<PasswordReset
 
     // In a real application, you would send an email here
     const resetLink: string = `${process.env.APP_URL || 'http://localhost:3000'}/reset?token=${token}`;
-    console.log(`Password reset link for ${email}: ${resetLink}`);
+    if (isDevelopment) {
+      console.log(`Password reset link for ${email}: ${resetLink}`);
+    }
 
     return { message: "Password reset link sent" };
   } catch (error: any) {
@@ -436,7 +453,9 @@ export const deleteUser = async (userId: string): Promise<void> => {
       try {
         await connectToDatabase();
         const res = await DbUserModel.deleteOne({ id: userId });
-        console.log('[user.filesystem] deleteUser: mirrored delete to DB', { userId, deletedCount: res.deletedCount });
+        if (isDevelopment) {
+          console.log('[user.filesystem] deleteUser: mirrored delete to DB', { userId, deletedCount: res.deletedCount });
+        }
       } catch (err: any) {
         console.error('[user.filesystem] deleteUser: mirror to DB failed', err && (err.message || err));
       }
@@ -500,7 +519,9 @@ export const updateUser = async (
               if (updates.role) dbUser.role = users[userIndex].role as any;
               dbUser.updatedAt = users[userIndex].updatedAt as any;
               await dbUser.save();
-              console.log('[user.filesystem] updateUser: mirrored update to DB', { id: users[userIndex].id });
+              if (isDevelopment) {
+                console.log('[user.filesystem] updateUser: mirrored update to DB', { id: users[userIndex].id });
+              }
             } else {
               // try create if missing
               const doc = new DbUserModel({
@@ -513,7 +534,9 @@ export const updateUser = async (
                 updatedAt: users[userIndex].updatedAt,
               });
               await doc.save();
-              console.log('[user.filesystem] updateUser: created missing DB user during mirror', { id: users[userIndex].id });
+              if (isDevelopment) {
+                console.log('[user.filesystem] updateUser: created missing DB user during mirror', { id: users[userIndex].id });
+              }
             }
           } catch (err: any) {
             console.error('[user.filesystem] updateUser: mirror to DB failed', err && (err.message || err));
@@ -539,7 +562,9 @@ export const cleanupExpiredResets = async (): Promise<void> => {
     
     if (validResets.length !== resets.length) {
       await writePasswordResetsFile(validResets);
-      console.log(`Cleaned up ${resets.length - validResets.length} expired password reset tokens`);
+      if (isDevelopment) {
+        console.log(`Cleaned up ${resets.length - validResets.length} expired password reset tokens`);
+      }
     }
   } catch (error: any) {
     throw new FileSystemUserError(`Failed to cleanup expired resets: ${error.message}`);

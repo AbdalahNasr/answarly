@@ -7,6 +7,7 @@ import { sendEmail, buildCodeEmailHtml, buildLinkEmailHtml } from "../lib/mail";
 import { connectToDatabase } from "@/lib/db";
 
 const SALT_ROUNDS = 10;
+const isDevelopment = process.env.NODE_ENV === "development";
 
 /**
  * Generate a 6-digit numeric verification code.
@@ -18,7 +19,9 @@ function generateCode(): string {
 export const requestPasswordReset = async (email: string, method: "code" | "link" = "code") => {
   await connectToDatabase();
 
-  console.log(`[password-reset] Looking up email: "${email}", method: "${method}"`);
+  if (isDevelopment) {
+    console.log(`[password-reset] Looking up email: "${email}", method: "${method}"`);
+  }
   const user = await User.findOne({ email });
 
   if (!user) {
@@ -39,7 +42,9 @@ export const requestPasswordReset = async (email: string, method: "code" | "link
   const resetLink = `${appUrl}/reset?token=${token}`;
 
   // Log to console for dev/testing
-  console.log(`[password-reset] Code: ${code} | Token: ${token.substring(0, 8)}...`);
+  if (isDevelopment) {
+    console.log(`[password-reset] Code: ${code} | Token: ${token.substring(0, 8)}...`);
+  }
 
   // Send the appropriate email based on method
   const isLink = method === "link";
@@ -51,7 +56,9 @@ export const requestPasswordReset = async (email: string, method: "code" | "link
 
   try {
     await sendEmail({ to: email, subject, text, html });
-    console.log(`[password-reset] ✅ ${isLink ? "Link" : "Code"} email sent to ${email}`);
+    if (isDevelopment) {
+      console.log(`[password-reset] ✅ ${isLink ? "Link" : "Code"} email sent to ${email}`);
+    }
   } catch (emailErr: any) {
     console.error(`[password-reset] ❌ Email failed:`, emailErr?.message || emailErr);
   }

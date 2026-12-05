@@ -6,6 +6,7 @@ import { connectToDatabase } from "@/lib/db";
 import User from "@/server/models/user.model";
 
 const useSecureCookies = process.env.NEXTAUTH_URL?.startsWith("https://") ?? false;
+const isDevelopment = process.env.NODE_ENV === "development";
 
 export const authOptions: AuthOptions = {
     providers: [
@@ -90,12 +91,14 @@ export const authOptions: AuthOptions = {
             if (!account || !user.email) return false;
 
             try {
-                console.log("[social-auth] signIn input", {
-                    provider: account.provider,
-                    email: user.email,
-                    name: user.name,
-                    image: user.image,
-                });
+                if (isDevelopment) {
+                    console.log("[social-auth] signIn input", {
+                        provider: account.provider,
+                        email: user.email,
+                        name: user.name,
+                        image: user.image,
+                    });
+                }
 
                 await connectToDatabase();
                 const provider = account.provider as "google" | "github";
@@ -134,11 +137,13 @@ export const authOptions: AuthOptions = {
         async jwt({ token, user, account }) {
             if (user && account) {
                 try {
-                    console.log("[social-auth] jwt input", {
-                        hasUser: !!user,
-                        provider: account.provider,
-                        email: user.email,
-                    });
+                    if (isDevelopment) {
+                        console.log("[social-auth] jwt input", {
+                            hasUser: !!user,
+                            provider: account.provider,
+                            email: user.email,
+                        });
+                    }
 
                     await connectToDatabase();
                     const dbUser = await User.findOne({ email: user.email?.toLowerCase() });

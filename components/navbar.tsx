@@ -64,10 +64,7 @@ export default function Navbar() {
     const handleUserUpdate = () => loadUserData()
     window.addEventListener('user-updated', handleUserUpdate)
 
-    const interval = setInterval(loadUserData, 5000)
-
     return () => {
-      clearInterval(interval)
       window.removeEventListener('user-updated', handleUserUpdate)
     }
   }, [mounted])
@@ -93,13 +90,16 @@ export default function Navbar() {
   const refreshUserData = () => {
     try {
       const raw = localStorage.getItem('answerly-user')
-      const token = localStorage.getItem('answerly-token')
       
-      console.log('Refreshing user data:', { raw, token })
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Refreshing user data:', { raw, token: localStorage.getItem('answerly-token') })
+      }
       
       if (raw) {
         const userData = JSON.parse(raw)
-        console.log('Parsed user data:', userData)
+        if (process.env.NODE_ENV === 'development') {
+          console.log('Parsed user data:', userData)
+        }
         setUser(userData)
       } else {
         setUser(null)
@@ -113,17 +113,19 @@ export default function Navbar() {
   // derive avatar src with cache-bust token when needed
   const getDisplayAvatar = () => {
     const url = user?.avatarUrl
-    console.log('Navbar Avatar Debug:', { 
-      user, 
-      avatarUrl: url,
-      hasUser: !!user,
-      userId: user?.id || user?._id,
-      username: user?.username,
-      localStorage: {
-        user: localStorage.getItem('answerly-user'),
-        token: localStorage.getItem('answerly-token')
-      }
-    })
+    if (process.env.NODE_ENV === 'development') {
+      console.log('Navbar Avatar Debug:', {
+        user,
+        avatarUrl: url,
+        hasUser: !!user,
+        userId: user?.id || user?._id,
+        username: user?.username,
+        localStorage: {
+          user: localStorage.getItem('answerly-user'),
+          token: localStorage.getItem('answerly-token')
+        }
+      })
+    }
     
     if (!url) return null // Let Avatar component handle letters display
     

@@ -19,6 +19,13 @@
 - Continue question-type schema and UI work from [implementation_plan.md](../implementation_plan.md).
 - Resolve the remaining theme behavior items tracked in [DESIGN.md](../DESIGN.md) and the roadmap history.
 
+## Urgent Bug Fixes (Identified 2026-11-29)
+
+- **Auth Provider Conflict**: NextAuth unauthenticated state wipes credentials session in `localStorage`.
+- **Navbar Polling**: Remove 5s interval polling; move to event-based updates.
+- **JWT Security**: Remove hardcoded secret fallback in `/api/auth/token`.
+- **Dependency Sync**: Match `@types/react` to v18.
+
 ## Reference Docs
 
 - [TECH_GUIDELINES.md](TECH_GUIDELINES.md)

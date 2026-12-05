@@ -212,13 +212,13 @@ export default function QuizQuestion({
                   key={opt}
                   variant="outline"
                   onMouseDownCapture={(e) => {
-                    if (isDebugEnabled()) {
+                    if (process.env.NODE_ENV === "development" && isDebugEnabled()) {
                       // eslint-disable-next-line no-console
                       console.log("[DEBUG][quiz-mcq] mousedown", { opt, defaultPrevented: e.defaultPrevented })
                     }
                   }}
                   onClick={(e) => {
-                    if (isDebugEnabled()) {
+                    if (process.env.NODE_ENV === "development" && isDebugEnabled()) {
                       // eslint-disable-next-line no-console
                       console.log("[DEBUG][quiz-mcq] click", { opt, defaultPrevented: (e as any).defaultPrevented })
                     }
@@ -245,13 +245,13 @@ export default function QuizQuestion({
                   key={val}
                   aria-pressed={active}
                   onMouseDownCapture={(e) => {
-                    if (isDebugEnabled()) {
+                    if (process.env.NODE_ENV === "development" && isDebugEnabled()) {
                       // eslint-disable-next-line no-console
                       console.log("[DEBUG][quiz-tf] mousedown", { val, defaultPrevented: e.defaultPrevented })
                     }
                   }}
                   onClick={(e) => {
-                    if (isDebugEnabled()) {
+                    if (process.env.NODE_ENV === "development" && isDebugEnabled()) {
                       // eslint-disable-next-line no-console
                       console.log("[DEBUG][quiz-tf] click", { val, defaultPrevented: (e as any).defaultPrevented })
                     }

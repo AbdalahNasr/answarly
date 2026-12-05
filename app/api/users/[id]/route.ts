@@ -5,6 +5,8 @@ import { saveBase64Image } from '@/server/lib/file-store'
 import { getStorageStrategy } from '@/server/config/storage.config'
 import mongoose from 'mongoose'
 
+const isDevelopment = process.env.NODE_ENV === 'development'
+
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
   try {
     await connectToDatabase()
@@ -21,13 +23,17 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
   try {
     await connectToDatabase()
-    console.log('[api/users/[id] PATCH] storage strategy:', getStorageStrategy())
+    if (isDevelopment) {
+      console.log('[api/users/[id] PATCH] storage strategy:', getStorageStrategy())
+    }
     const body = await request.json()
     const updates: any = {}
 
     if (body.username) updates.username = body.username
     if (body.avatarBase64 && body.avatarFilename) {
-      console.log('[api/users/[id] PATCH] processing avatar upload')
+      if (isDevelopment) {
+        console.log('[api/users/[id] PATCH] processing avatar upload')
+      }
       // body.avatarBase64 may be a data URL like 'data:image/png;base64,...' — strip prefix if present
       let b64 = body.avatarBase64
       const match = String(b64).match(/base64,(.*)$/)
@@ -35,17 +41,22 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       
       const publicPath = await saveBase64Image(b64, body.avatarFilename)
       updates.avatarUrl = publicPath
-      console.log('[api/users/[id] PATCH] saved avatar', { publicPath: publicPath.substring(0, 100) + '...', filename: body.avatarFilename })
-      console.log('[api/users/[id] PATCH] updates object:', updates)
+      if (isDevelopment) {
+        console.log('[api/users/[id] PATCH] saved avatar', { publicPath: publicPath.substring(0, 100) + '...', filename: body.avatarFilename })
+        console.log('[api/users/[id] PATCH] updates object:', updates)
+      }
     }
 
     const { id } = (await params) as { id: string }
-    console.log('[api/users/[id] PATCH] updating user with:', updates)
-    console.log('[api/users/[id] PATCH] user ID:', id)
+    if (isDevelopment) {
+      console.log('[api/users/[id] PATCH] updating user with:', updates)
+      console.log('[api/users/[id] PATCH] user ID:', id)
+    }
     
-    // First, let's check what the user looks like before update
-    const userBefore = await User.findById(id).lean()
-    console.log('[api/users/[id] PATCH] user before update:', userBefore)
+    if (isDevelopment) {
+      const userBefore = await User.findById(id).lean()
+      console.log('[api/users/[id] PATCH] user before update:', userBefore)
+    }
     
     // Try using raw MongoDB collection update
     const db = mongoose.connection.db
@@ -56,7 +67,9 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       { $set: updates }
     )
     
-    console.log('[api/users/[id] PATCH] MongoDB update result:', result)
+    if (isDevelopment) {
+      console.log('[api/users/[id] PATCH] MongoDB update result:', result)
+    }
     
     // Now fetch the updated user
     const user = await User.findById(id)
@@ -67,10 +80,12 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     // Convert Mongoose document to plain object
     const userObject = user.toObject()
     
-    console.log('[api/users/[id] PATCH] user updated successfully, avatarUrl length:', userObject.avatarUrl?.length || 0)
-    console.log('[api/users/[id] PATCH] avatarUrl starts with:', userObject.avatarUrl?.substring(0, 50))
-    console.log('[api/users/[id] PATCH] full user object keys:', Object.keys(userObject))
-    console.log('[api/users/[id] PATCH] full user object:', JSON.stringify(userObject, null, 2))
+    if (isDevelopment) {
+      console.log('[api/users/[id] PATCH] user updated successfully, avatarUrl length:', userObject.avatarUrl?.length || 0)
+      console.log('[api/users/[id] PATCH] avatarUrl starts with:', userObject.avatarUrl?.substring(0, 50))
+      console.log('[api/users/[id] PATCH] full user object keys:', Object.keys(userObject))
+      console.log('[api/users/[id] PATCH] full user object:', JSON.stringify(userObject, null, 2))
+    }
     return Response.json({ success: true, user: userObject })
   } catch (err) {
     console.error('PATCH /api/users/[id] error', err)

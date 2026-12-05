@@ -8,10 +8,13 @@ import PasswordReset from "../models/passwordReset.model";
 
 const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key";
 const SALT_ROUNDS = 10;
+const isDevelopment = process.env.NODE_ENV === "development";
 
 export const registerUser = async (username: string, email: string, password: string, avatarUrl?: string) => {
   try {
-    console.log('[auth.service] registerUser: checking existing', { email });
+    if (isDevelopment) {
+      console.log('[auth.service] registerUser: checking existing', { email });
+    }
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       throw new Error("Email already exists");
@@ -20,7 +23,9 @@ export const registerUser = async (username: string, email: string, password: st
     const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
     const user = new User({ username, email, password: hashedPassword, avatarUrl, role: "user" });
     await user.save();
-    console.log('[auth.service] registerUser: saved user', { id: user._id, email: user.email });
+    if (isDevelopment) {
+      console.log('[auth.service] registerUser: saved user', { id: user._id, email: user.email });
+    }
 
     // Generate JWT token for automatic login
     const token = jwt.sign({ userId: user._id, role: user.role }, JWT_SECRET, { expiresIn: "1d" });
@@ -45,7 +50,9 @@ export const registerUser = async (username: string, email: string, password: st
 };
 
 export const loginUser = async (email: string, password: string) => {
-  console.log('[auth.service] loginUser: find user', { email });
+  if (isDevelopment) {
+    console.log('[auth.service] loginUser: find user', { email });
+  }
   const user = await User.findOne({ email });
   if (!user) {
     throw new Error("Invalid email or password");

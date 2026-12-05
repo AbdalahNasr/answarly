@@ -51,15 +51,19 @@ export type CreateQuestionPayload = {
   }
 }
 
+const isDevelopment = process.env.NODE_ENV === 'development'
+
 export async function createQuestionApi(payload: CreateQuestionPayload) {
   const token = localStorage.getItem('answerly-token')
   
   // Debug: Log what we find in localStorage
-  console.log('Debug - localStorage contents:', {
-    token: token,
-    user: localStorage.getItem('answerly-user'),
-    allKeys: Object.keys(localStorage)
-  })
+  if (isDevelopment) {
+    console.log('Debug - localStorage contents:', {
+      token: token,
+      user: localStorage.getItem('answerly-user'),
+      allKeys: Object.keys(localStorage)
+    })
+  }
   
   if (!token) {
     const user = localStorage.getItem('answerly-user')
@@ -95,20 +99,26 @@ export function debugAuth() {
   const token = localStorage.getItem('answerly-token')
   const user = localStorage.getItem('answerly-user')
   
-  console.log('=== Authentication Debug ===')
-  console.log('Token:', token ? 'Present' : 'Missing')
-  console.log('User:', user ? 'Present' : 'Missing')
-  console.log('All localStorage keys:', Object.keys(localStorage))
+  if (isDevelopment) {
+    console.log('=== Authentication Debug ===')
+    console.log('Token:', token ? 'Present' : 'Missing')
+    console.log('User:', user ? 'Present' : 'Missing')
+    console.log('All localStorage keys:', Object.keys(localStorage))
+  }
   
   if (token) {
     try {
       // Try to decode the JWT token (without verification)
       const payload = JSON.parse(atob(token.split('.')[1]))
-      console.log('Token payload:', payload)
-      console.log('Token expires:', new Date(payload.exp * 1000))
-      console.log('Token is expired:', Date.now() > payload.exp * 1000)
+      if (isDevelopment) {
+        console.log('Token payload:', payload)
+        console.log('Token expires:', new Date(payload.exp * 1000))
+        console.log('Token is expired:', Date.now() > payload.exp * 1000)
+      }
     } catch (e) {
-      console.log('Token decode error:', e)
+      if (isDevelopment) {
+        console.log('Token decode error:', e)
+      }
     }
   }
   
@@ -119,7 +129,9 @@ export function debugAuth() {
 export function clearAuth() {
   localStorage.removeItem('answerly-user')
   localStorage.removeItem('answerly-token')
-  console.log('Authentication data cleared')
+  if (isDevelopment) {
+    console.log('Authentication data cleared')
+  }
 }
 
 export default { createQuestionApi, debugAuth, clearAuth }

@@ -14,8 +14,10 @@ export async function sendEmail({ to, subject, text, html }: SendEmailOptions) {
   const fromEmail = process.env.EMAIL_FROM || "onboarding@resend.dev";
 
   if (!apiKey) {
-    console.log("[mail] No RESEND_API_KEY set. Email details:");
-    console.log({ to, subject, text: text.substring(0, 200) });
+    if (process.env.NODE_ENV === "development") {
+      console.log("[mail] No RESEND_API_KEY set. Email details:");
+      console.log({ to, subject, text: text.substring(0, 200) });
+    }
     return;
   }
 
