@@ -16,43 +16,42 @@ import {
 import GlobalSearch from "@/components/global-search"
 import LanguageToggle from "@/components/language-toggle"
 import ThemeToggle from "@/components/theme-toggle"
-import { LogOut, User, FileText, Menu } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { LogOut, User, FileText, Menu, X } from "lucide-react"
+import { useRouter, usePathname } from "next/navigation"
 import { useToast } from "@/hooks/use-toast"
 import { useState, useEffect } from "react"
 import { ClientOnly } from "@/components/ui/client-only"
+import { signOut } from "next-auth/react"
 
 export default function Navbar() {
   const { dict, lang } = useI18n()
   const router = useRouter()
+  const pathname = usePathname()
   const { toast } = useToast()
   const [user, setUser] = useState<any>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [authReady, setAuthReady] = useState(false)
   const [avatarLoaded, setAvatarLoaded] = useState(false)
   const [mounted, setMounted] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  useEffect(() => {
+    setMobileMenuOpen(false)
+  }, [pathname])
   
   useEffect(() => {
     if (!mounted) return
-    
+
     const loadUserData = () => {
       try {
         const raw = localStorage.getItem('answerly-user')
-        const token = localStorage.getItem('answerly-token')
-        
-        console.log('Navbar useEffect - localStorage contents:', {
-          raw,
-          token,
-          hasRaw: !!raw,
-          hasToken: !!token
-        })
-        
-        if (raw && token) {
+
+        if (raw) {
           const userData = JSON.parse(raw)
-          console.log('Navbar useEffect - parsed user data:', userData)
           setUser(userData)
         } else {
           setUser(null)
@@ -61,21 +60,33 @@ export default function Navbar() {
         setUser(null)
       } finally {
         setIsLoading(false)
+        setAuthReady(true)
       }
     }
 
     loadUserData()
-    
-    // Reduce frequency to prevent constant re-renders
-    const interval = setInterval(loadUserData, 5000) // Changed from 1000ms to 5000ms
-    
-    return () => clearInterval(interval)
+
+    const handleUserUpdate = () => loadUserData()
+    window.addEventListener('user-updated', handleUserUpdate)
+
+    return () => {
+      window.removeEventListener('user-updated', handleUserUpdate)
+    }
   }, [mounted])
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    setUser(null)
+    setAuthReady(false)
     localStorage.removeItem('answerly-user')
     localStorage.removeItem('answerly-token')
-    setUser(null)
+    window.dispatchEvent(new Event('user-updated'))
+
+    try {
+      await signOut({ redirect: false })
+    } catch (e) {
+      // ignore, we'll still clear local state
+    }
+
     toast({ title: 'Logged out', description: 'You have been successfully logged out.' })
     router.push('/')
   }
@@ -84,13 +95,16 @@ export default function Navbar() {
   const refreshUserData = () => {
     try {
       const raw = localStorage.getItem('answerly-user')
-      const token = localStorage.getItem('answerly-token')
       
-      console.log('Refreshing user data:', { raw, token })
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Refreshing user data:', { raw, token: localStorage.getItem('answerly-token') })
+      }
       
-      if (raw && token) {
+      if (raw) {
         const userData = JSON.parse(raw)
-        console.log('Parsed user data:', userData)
+        if (process.env.NODE_ENV === 'development') {
+          console.log('Parsed user data:', userData)
+        }
         setUser(userData)
       } else {
         setUser(null)
@@ -104,17 +118,19 @@ export default function Navbar() {
   // derive avatar src with cache-bust token when needed
   const getDisplayAvatar = () => {
     const url = user?.avatarUrl
-    console.log('Navbar Avatar Debug:', { 
-      user, 
-      avatarUrl: url,
-      hasUser: !!user,
-      userId: user?.id || user?._id,
-      username: user?.username,
-      localStorage: {
-        user: localStorage.getItem('answerly-user'),
-        token: localStorage.getItem('answerly-token')
-      }
-    })
+    if (process.env.NODE_ENV === 'development') {
+      console.log('Navbar Avatar Debug:', {
+        user,
+        avatarUrl: url,
+        hasUser: !!user,
+        userId: user?.id || user?._id,
+        username: user?.username,
+        localStorage: {
+          user: localStorage.getItem('answerly-user'),
+          token: localStorage.getItem('answerly-token')
+        }
+      })
+    }
     
     if (!url) return null // Let Avatar component handle letters display
     
@@ -129,7 +145,8 @@ export default function Navbar() {
   }
 
   const token = mounted ? localStorage.getItem('answerly-token') : null
-  const isLoggedIn = mounted && (user?.id || user?._id) && token
+  const isLoggedIn = authReady && mounted && (user?.id || user?._id)
+  const isAuthPage = pathname === '/login' || pathname === '/signup'
 
   const mainLinks = [
     { href: "/", label: dict.nav.home },
@@ -146,15 +163,16 @@ export default function Navbar() {
   ] : []
 
   // Auth link (login/logout)
-  const authLink = isLoggedIn 
-    ? { href: "#", label: dict.nav.logout, onClick: handleLogout, isButton: true }
-    : { href: "/login", label: dict.nav.login }
+  const authLink = isAuthPage
+    ? null
+    : isLoggedIn
+      ? { href: "#", label: dict.nav.logout, onClick: handleLogout, isButton: true }
+      : { href: "/login", label: dict.nav.login }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-white/40 dark:border-white/10 bg-gradient-to-b from-white/70 to-white/40 dark:from-[#0a0b1a]/70 dark:to-[#0a0b1a]/40 backdrop-blur supports-[backdrop-filter]:bg-transparent transition-colors duration-500">
-      <div className="container mx-auto px-4 md:px-6 h-14 flex items-center justify-between">
-        {/* Left side - Logo */}
-        <Link href="/" className="flex items-center gap-2">
+      <div className="container mx-auto flex h-14 items-center justify-between gap-3 px-4 md:px-6">
+        <Link href="/" className="flex shrink-0 items-center gap-2">
           <div className="relative flex h-8 w-8 items-center justify-center rounded-xl text-white">
             <span className="absolute inset-0 rounded-xl bg-gradient-to-br from-fuchsia-600 via-indigo-600 to-pink-600" />
             <span className="relative text-xs font-bold">Q&A</span>
@@ -163,13 +181,13 @@ export default function Navbar() {
           <span className="sr-only">Answerly Home</span>
         </Link>
 
-        {/* Center - Main navigation links */}
-        <nav className="hidden md:flex items-center gap-6 text-sm">
+        <nav className="hidden items-center gap-5 text-sm xl:flex">
           {mainLinks.map((l) => (
             <Link
               key={l.href}
               href={l.href}
               prefetch={true}
+              aria-current={pathname === l.href ? "page" : undefined}
               className="text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors"
             >
               {l.label}
@@ -181,6 +199,7 @@ export default function Navbar() {
                 key={l.href}
                 href={l.href}
                 prefetch={true}
+                aria-current={pathname === l.href ? "page" : undefined}
                 className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors font-medium"
               >
                 {l.label}
@@ -189,15 +208,12 @@ export default function Navbar() {
           </ClientOnly>
         </nav>
 
-        {/* Right side - Search, Language, Theme, Auth */}
-        <div className="flex items-center gap-4">
+        <div className="hidden shrink-0 items-center gap-3 xl:flex">
           <GlobalSearch />
           <LanguageToggle />
           <ThemeToggle />
-          
-          {/* Auth Link - Only show login link when not logged in */}
           <ClientOnly>
-            {!isLoggedIn && (
+            {!isAuthPage && authReady && !isLoggedIn && (
               <Link
                 href="/login"
                 prefetch={true}
@@ -207,10 +223,9 @@ export default function Navbar() {
               </Link>
             )}
           </ClientOnly>
-          
-          {/* Profile Avatar - Only show when logged in */}
+
           <ClientOnly>
-            {isLoggedIn && user && (
+            {authReady && isLoggedIn && user && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full">
@@ -265,26 +280,32 @@ export default function Navbar() {
           </ClientOnly>
         </div>
 
-        {/* Mobile menu */}
-        <div className="md:hidden flex items-center gap-2">
-          <GlobalSearch />
-          <LanguageToggle />
+        <div className="flex shrink-0 items-center gap-1 xl:hidden">
+          <GlobalSearch compact />
+          <LanguageToggle compact />
           <ThemeToggle />
-          <DropdownMenu>
+          <DropdownMenu open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
                 size="icon"
-                className="rounded-xl bg-white/80 dark:bg-white/5 border-white/60 dark:border-white/10"
+                className="size-9 shrink-0 rounded-full border-white/60 bg-white/80 dark:border-white/10 dark:bg-white/5"
+                aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+                aria-expanded={mobileMenuOpen}
               >
-                <Menu className="h-4 w-4" />
-                <span className="sr-only">Open menu</span>
+                {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-48">
+            <DropdownMenuContent align="end" className="w-64 p-2">
               {mainLinks.map((l) => (
                 <DropdownMenuItem key={l.href} asChild>
-                  <Link href={l.href}>{l.label}</Link>
+                  <Link
+                    href={l.href}
+                    aria-current={pathname === l.href ? "page" : undefined}
+                    className={pathname === l.href ? "font-semibold text-primary" : ""}
+                  >
+                    {l.label}
+                  </Link>
                 </DropdownMenuItem>
               ))}
               <ClientOnly>
@@ -295,15 +316,27 @@ export default function Navbar() {
                 ))}
               </ClientOnly>
               <ClientOnly>
-                {authLink.isButton ? (
-                  <DropdownMenuItem onClick={authLink.onClick} className="text-red-600 dark:text-red-400">
-                    <LogOut className="h-4 w-4 mr-2" />
-                    {authLink.label}
-                  </DropdownMenuItem>
-                ) : (
+                {authReady && isLoggedIn && user && (
                   <DropdownMenuItem asChild>
-                    <Link href={authLink.href}>{authLink.label}</Link>
+                    <Link href={`/profile/${user.id || user._id}`}>
+                      <User className="mr-2 h-4 w-4" />
+                      <span>Profile</span>
+                    </Link>
                   </DropdownMenuItem>
+                )}
+              </ClientOnly>
+              <ClientOnly>
+                {!isAuthPage && authLink && (
+                  authLink.isButton ? (
+                    <DropdownMenuItem onClick={authLink.onClick} className="text-red-600 dark:text-red-400">
+                      <LogOut className="h-4 w-4 mr-2" />
+                      {authLink.label}
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem asChild>
+                      <Link href={authLink.href}>{authLink.label}</Link>
+                    </DropdownMenuItem>
+                  )
                 )}
               </ClientOnly>
             </DropdownMenuContent>

@@ -5,6 +5,7 @@ import { evaluateOpenEndedAnswer } from '@/lib/answer-evaluator';
 import jwt from 'jsonwebtoken';
 
 const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key";
+const isDevelopment = process.env.NODE_ENV === 'development'
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,8 +29,10 @@ export async function POST(request: NextRequest) {
     }
     
     const userId = user.id || user.userId || user._id;
-    console.log('User ID from token:', userId);
-    console.log('User object from token:', user);
+    if (isDevelopment) {
+      console.log('User ID from token:', userId);
+      console.log('User object from token:', user);
+    }
     
     const body = await request.json();
     const { 
@@ -61,19 +64,23 @@ export async function POST(request: NextRequest) {
     const Question = (await import('@/server/models/question.model')).default;
     
     for (const answer of answers) {
-      console.log('Processing answer:', {
-        questionId: answer.questionId,
-        selectedAnswer: answer.selectedAnswer,
-        questionText: answer.questionText
-      });
+      if (isDevelopment) {
+        console.log('Processing answer:', {
+          questionId: answer.questionId,
+          selectedAnswer: answer.selectedAnswer,
+          questionText: answer.questionText
+        });
+      }
       
       const question = await Question.findById(answer.questionId).lean();
-      console.log('Found question:', question ? {
-        _id: question._id,
-        text: question.text,
-        correctAnswer: question.correctAnswer,
-        type: question.type
-      } : 'Question not found');
+      if (isDevelopment) {
+        console.log('Found question:', question ? {
+          _id: question._id,
+          text: question.text,
+          correctAnswer: question.correctAnswer,
+          type: question.type
+        } : 'Question not found');
+      }
       
       if (question) {
         let isCorrect = false;

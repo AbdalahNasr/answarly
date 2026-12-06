@@ -20,6 +20,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { toast } from "sonner"
+import { ResultsSkeleton } from "@/components/ui/skeletons"
 
 interface QuizResult {
   questionText: string
@@ -279,17 +280,7 @@ export default function QuizResultsPage() {
   }
 
   if (loading) {
-    return (
-      <main>
-        <section className="w-full">
-          <div className="container mx-auto px-4 md:px-6 py-16 md:py-20">
-            <div className="text-center">
-              <p className="text-zinc-600 dark:text-zinc-400">Loading results...</p>
-            </div>
-          </div>
-        </section>
-      </main>
-    )
+    return <ResultsSkeleton />
   }
 
   if (!summary) {

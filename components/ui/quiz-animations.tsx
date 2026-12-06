@@ -135,6 +135,8 @@ export function QuizAnimation({
   const isGood = percentage >= 70
   const isPassing = percentage >= 60
 
+  const isDevelopment = process.env.NODE_ENV === 'development'
+
   // Determine animation type
   const getAnimationType = () => {
     if (isSuccess) {
@@ -147,11 +149,15 @@ export function QuizAnimation({
   }
 
   useEffect(() => {
-    console.log('QuizAnimation useEffect triggered:', { isSuccess, score, totalQuestions, percentage })
+    if (isDevelopment) {
+      console.log('QuizAnimation useEffect triggered:', { isSuccess, score, totalQuestions, percentage })
+    }
     
     // Start animation sequence
     setShowAnimation(true)
-    console.log('Animation started')
+    if (isDevelopment) {
+      console.log('Animation started')
+    }
     
     // Animate progress
     const progressInterval = setInterval(() => {
@@ -166,21 +172,27 @@ export function QuizAnimation({
     
     setTimeout(() => {
       setShowScore(true)
-      console.log('Score shown')
+      if (isDevelopment) {
+        console.log('Score shown')
+      }
     }, 300)
     
     setTimeout(() => {
       setShowMessage(true)
-      console.log('Message shown')
+      if (isDevelopment) {
+        console.log('Message shown')
+      }
     }, 600)
     
     setTimeout(() => {
-      console.log('Animation complete, calling onAnimationComplete')
+      if (isDevelopment) {
+        console.log('Animation complete, calling onAnimationComplete')
+      }
       onAnimationComplete?.()
     }, 1000)
 
     return () => clearInterval(progressInterval)
-  }, [onAnimationComplete, percentage, isSuccess, score, totalQuestions])
+  }, [onAnimationComplete, percentage, isSuccess, score, totalQuestions, isDevelopment])
 
   const getMessage = () => {
     if (isSuccess) {

@@ -12,6 +12,7 @@ import { DebugPageListeners } from "@/hooks/use-debug"
 import { QuizAnimation, QuestionFeedback, ProgressIndicator } from "@/components/ui/quiz-animations"
 import { useToast } from "@/hooks/use-toast"
 import { StyledAlert, useStyledAlert } from "@/components/ui/styled-alert"
+import { QuizSkeleton } from "@/components/ui/skeletons"
 
 type AnswerMap = Record<
   string,
@@ -148,7 +149,7 @@ export default function TakeQuizPage() {
   const total = questions.length
 
   // Guard against undefined current question
-  if (!current) {
+  if (!current && !loading && !error) {
     return (
       <main>
         <DebugPageListeners page="quiz-take" />
@@ -328,13 +329,7 @@ export default function TakeQuizPage() {
     return (
       <main>
         <DebugPageListeners page="quiz-take" />
-        <section className="w-full">
-          <div className="container mx-auto px-4 md:px-6 py-10 md:py-16">
-            <div className="text-center">
-              <p className="text-zinc-600 dark:text-zinc-400">Loading questions...</p>
-            </div>
-          </div>
-        </section>
+        <QuizSkeleton label="Fetching questions..." />
       </main>
     )
   }

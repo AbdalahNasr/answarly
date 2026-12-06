@@ -1,3 +1,5 @@
+import { QuizSkeleton } from "@/components/ui/skeletons"
+
 export default function Loading() {
-  return null
+  return <QuizSkeleton />
 }

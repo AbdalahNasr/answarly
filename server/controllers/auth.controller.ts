@@ -7,11 +7,15 @@ import bcrypt from 'bcrypt'
 import * as FileSystemUserService from '@/server/services/user.filesystem.service'
 import { saveBase64Image } from '../lib/file-store'
 
+const isDevelopment = process.env.NODE_ENV === 'development'
+
 export async function register(req: NextRequest) {
   try {
     const { username, email, password, avatarUrl, avatarBase64, avatarFilename } = await req.json();
 
-    console.log('[auth.controller] register: received', { username, email, hasAvatarBase64: !!avatarBase64, avatarFilename });
+    if (isDevelopment) {
+      console.log('[auth.controller] register: received', { username, email, hasAvatarBase64: !!avatarBase64, avatarFilename });
+    }
 
     let finalAvatarUrl: string | undefined = undefined
     if (avatarBase64 && avatarFilename) {
@@ -24,7 +28,9 @@ export async function register(req: NextRequest) {
     await connectToDatabase();
 
     const result = await UserService.registerUser(username, email, password, finalAvatarUrl);
-    console.log('[auth.controller] register: created user', { id: result.user?.id || result.user?._id, email: result.user?.email });
+    if (isDevelopment) {
+      console.log('[auth.controller] register: created user', { id: result.user?.id || result.user?._id, email: result.user?.email });
+    }
     return NextResponse.json({ message: "User registered", user: result.user, token: result.token }, { status: 201 });
   } catch (error: any) {
     console.error('[auth.controller] register: error', error && (error.stack || error.message || error));
@@ -35,13 +41,17 @@ export async function register(req: NextRequest) {
 export async function login(req: NextRequest) {
   try {
     const { email, password } = await req.json();
-    console.log('[auth.controller] login: attempt', { email });
-    
+    if (isDevelopment) {
+      console.log('[auth.controller] login: attempt', { email });
+    }
+
     // Ensure database connection is established
     await connectToDatabase();
-    
+
     const { token, user } = await UserService.loginUser(email, password);
-    console.log('[auth.controller] login: success', { id: user?.id || user?._id, email: user?.email });
+    if (isDevelopment) {
+      console.log('[auth.controller] login: success', { id: user?.id || user?._id, email: user?.email });
+    }
     return NextResponse.json({ token, user });
   } catch (error: any) {
     console.error('[auth.controller] login: error', error && (error.stack || error.message || error));
@@ -51,8 +61,11 @@ export async function login(req: NextRequest) {
 
 export async function forgotPassword(req: NextRequest) {
   try {
-    const { email } = await req.json();
-    const result = await UserService.requestPasswordReset(email);
+    const { email, method } = await req.json();
+    await connectToDatabase();
+    // Import directly to pass the method parameter
+    const { requestPasswordReset } = await import("../services/passwordReset.service");
+    const result = await requestPasswordReset(email, method || "code");
     return NextResponse.json(result);
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 400 });
@@ -62,6 +75,7 @@ export async function forgotPassword(req: NextRequest) {
 export async function resetPassword(req: NextRequest) {
   try {
     const { token, newPassword } = await req.json();
+    await connectToDatabase();
     const result = await UserService.resetPassword(token, newPassword);
     return NextResponse.json(result);
   } catch (error: any) {

@@ -4,22 +4,23 @@ import { useEffect, useRef } from 'react'
 
 export function TestParticle() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const isDevelopment = process.env.NODE_ENV === 'development'
 
   useEffect(() => {
-    console.log('TestParticle: useEffect started')
+    if (isDevelopment) console.log('TestParticle: useEffect started')
     const canvas = canvasRef.current
     if (!canvas) {
-      console.log('TestParticle: No canvas found')
+      if (isDevelopment) console.log('TestParticle: No canvas found')
       return
     }
 
     const ctx = canvas.getContext('2d')
     if (!ctx) {
-      console.log('TestParticle: No context found')
+      if (isDevelopment) console.log('TestParticle: No context found')
       return
     }
     
-    console.log('TestParticle: Canvas and context ready')
+    if (isDevelopment) console.log('TestParticle: Canvas and context ready')
 
     const resizeCanvas = () => {
       canvas.width = window.innerWidth
@@ -31,7 +32,7 @@ export function TestParticle() {
 
     // Simple test animation
     const animate = () => {
-      console.log('TestParticle: Animation frame', canvas.width, canvas.height)
+      if (isDevelopment) console.log('TestParticle: Animation frame', canvas.width, canvas.height)
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       
       // Draw a simple gradient background
@@ -65,7 +66,7 @@ export function TestParticle() {
     return () => {
       window.removeEventListener('resize', resizeCanvas)
     }
-  }, [])
+  }, [isDevelopment])
 
   return (
     <canvas

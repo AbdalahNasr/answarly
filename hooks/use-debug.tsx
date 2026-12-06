@@ -121,7 +121,7 @@ export function useInputDebug(label: string) {
 
   const log = useCallback(
     (phase: string, payload?: any) => {
-      if (!enabled) return
+      if (!enabled || process.env.NODE_ENV !== "development") return
       // eslint-disable-next-line no-console
       console.log(`[DEBUG][${label}] ${phase}`, payload ?? "")
     },
@@ -200,13 +200,15 @@ export function DebugPageListeners({ page }: { page: string }) {
         const next = !isDebugEnabled()
         setDebugEnabled(next)
         setEnabled(next)
-        // eslint-disable-next-line no-console
-        console.log(`[DEBUG][${page}] toggled ${next ? "ON" : "OFF"} via Alt+D`)
+        if (process.env.NODE_ENV === "development") {
+          // eslint-disable-next-line no-console
+          console.log(`[DEBUG][${page}] toggled ${next ? "ON" : "OFF"} via Alt+D`)
+        }
       }
     }
 
     const onKD = (e: KeyboardEvent) => {
-      if (!isDebugEnabled()) return
+      if (process.env.NODE_ENV !== "development" || !isDebugEnabled()) return
       // eslint-disable-next-line no-console
       console.log(`[DEBUG][${page}] keydown(capture)`, {
         key: e.key,
@@ -216,7 +218,7 @@ export function DebugPageListeners({ page }: { page: string }) {
       })
     }
     const onPD = (e: PointerEvent) => {
-      if (!isDebugEnabled()) return
+      if (process.env.NODE_ENV !== "development" || !isDebugEnabled()) return
       // eslint-disable-next-line no-console
       console.log(`[DEBUG][${page}] pointerdown(capture)`, {
         at: { x: e.clientX, y: e.clientY },
@@ -248,10 +250,13 @@ export function DebugPageListeners({ page }: { page: string }) {
         const next = !isDebugEnabled()
         setDebugEnabled(next)
         setEnabled(next)
-        // eslint-disable-next-line no-console
-        console.log(`[DEBUG][${page}] toggled ${next ? "ON" : "OFF"} via API`)
+        if (process.env.NODE_ENV === "development") {
+          // eslint-disable-next-line no-console
+          console.log(`[DEBUG][${page}] toggled ${next ? "ON" : "OFF"} via API`)
+        }
       },
       report: () => {
+        if (process.env.NODE_ENV !== "development") return
         const crit = Array.from(document.querySelectorAll<HTMLElement>("input, textarea, [role='textbox']"))
         // eslint-disable-next-line no-console
         console.groupCollapsed("[DEBUG] Interactive Elements Report")
