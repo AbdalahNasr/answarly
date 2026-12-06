@@ -9,6 +9,9 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import Reveal from "@/components/reveal"
+import GradientLoader from "@/components/gradient-loader"
+import { QuizSetupSkeleton } from "@/components/ui/skeletons"
+import { useLoadBalance } from "@/hooks/use-load-balance"
 import { fetchCategories, fetchCategoriesByParent, createCategory, type Category } from "@/lib/categories"
 import { Search, Plus, X, ChevronRight, ArrowLeft, FolderOpen, Folder, Sparkles, Clock, Target, Layers, CheckCircle2 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -19,6 +22,7 @@ export default function QuizSetupPage() {
   
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const { state: loadBalance, startTask } = useLoadBalance()
 
   // Hierarchical category selection states
   const [rootCategories, setRootCategories] = useState<Category[]>([])
@@ -109,6 +113,7 @@ export default function QuizSetupPage() {
   }
 
   const checkAvailableQuestions = async () => {
+    const task = startTask("question count")
     try {
       setCheckingQuestions(true)
       
@@ -128,6 +133,7 @@ export default function QuizSetupPage() {
       
       if (response.ok) {
         const data = await response.json()
+        task.update(80, "processing")
         const available = data.count || 0
         setAvailableQuestions(available)
         
@@ -143,32 +149,40 @@ export default function QuizSetupPage() {
       setAvailableQuestions(0)
     } finally {
       setCheckingQuestions(false)
+      task.complete()
     }
   }
 
   const loadRootCategories = async () => {
+    const task = startTask("categories")
     try {
       setLoading(true)
       const categories = await fetchCategories()
+      task.update(80, "processing")
       setRootCategories(categories)
     } catch (err) {
       console.error('Failed to load categories:', err)
       setError('Failed to load categories')
     } finally {
+      task.complete()
       setLoading(false)
     }
   }
 
   const loadSubcategories = async () => {
+    const task = startTask("subcategories")
     try {
       const lastSelected = selectedPath[selectedPath.length - 1]
       if (lastSelected && lastSelected._id) {
         const subcategories = await fetchCategoriesByParent(lastSelected._id)
+        task.update(80, "processing")
         setCurrentLevelCategories(subcategories)
       }
     } catch (err) {
       console.error('Failed to load subcategories:', err)
       setCurrentLevelCategories([])
+    } finally {
+      task.complete()
     }
   }
 
@@ -287,12 +301,28 @@ export default function QuizSetupPage() {
 
   if (loading) {
     return (
-      <main className="w-full bg-background min-h-screen flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="h-12 w-12 border-4 border-primary/30 border-t-primary animate-spin rounded-full" />
-          <p className="text-muted-foreground font-black uppercase tracking-widest text-xs">Initializing Studio...</p>
+      <div className="relative">
+        <QuizSetupSkeleton />
+        <div className="fixed bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-3 rounded-full border bg-background/90 px-5 py-3 shadow-lg backdrop-blur">
+          <GradientLoader variant="dots" size="md" label="Loading quiz categories" />
+          <div className="min-w-40">
+            <p className="text-xs font-medium text-muted-foreground">Loading categories</p>
+            <div
+              className="mt-1 h-1 w-full overflow-hidden rounded-full bg-muted"
+              role="progressbar"
+              aria-label="Category loading progress"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={loadBalance.progress}
+            >
+              <div
+                className="h-full rounded-full bg-primary transition-[width] duration-300"
+                style={{ width: `${loadBalance.progress}%` }}
+              />
+            </div>
+          </div>
         </div>
-      </main>
+      </div>
     )
   }
 

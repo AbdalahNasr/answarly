@@ -6,7 +6,7 @@ import { Trophy, Medal, Award, Target, ArrowUpDown } from "lucide-react"
 import { DataTable } from "@/components/ui/data-table"
 import { ColumnDef } from "@tanstack/react-table"
 import { Badge } from "@/components/ui/badge"
-import GradientLoader from "@/components/gradient-loader"
+import { LeaderboardSkeleton } from "@/components/ui/skeletons"
 import { Button } from "@/components/ui/button"
 
 interface LeaderboardItem {
@@ -184,18 +184,7 @@ export default function LeaderboardPage() {
   ]
 
   if (loading) {
-    return (
-      <main>
-        <section className="w-full">
-          <div className="container mx-auto px-4 md:px-6 py-16 md:py-20">
-            <div className="text-center">
-              <GradientLoader size={24} />
-              <p className="mt-4 text-zinc-600 dark:text-zinc-400">Loading leaderboard...</p>
-            </div>
-          </div>
-        </section>
-      </main>
-    )
+    return <LeaderboardSkeleton />
   }
 
   if (error) {

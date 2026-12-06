@@ -8,8 +8,9 @@ import { getTrendingTopics, type Topic } from "@/lib/topics"
 import { useI18n } from "@/components/i18n"
 import Link from "next/link"
 import GradientLoader from "@/components/gradient-loader"
+import { cn } from "@/lib/utils"
 
-export default function GlobalSearch() {
+export default function GlobalSearch({ compact = false }: { compact?: boolean }) {
   const { dict, lang } = useI18n()
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState("")
@@ -74,16 +75,30 @@ export default function GlobalSearch() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="group relative w-full max-w-sm"
+        className={cn(
+          "group relative",
+          compact
+            ? "flex size-9 shrink-0 items-center justify-center rounded-full border border-white/60 bg-white/80 dark:border-white/10 dark:bg-white/5"
+            : "w-full max-w-sm",
+        )}
         aria-label={dict.ui.openSearch}
       >
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300" />
-        <div className="rounded-xl bg-white/90 dark:bg-white/5 border border-white/60 dark:border-white/10 px-9 py-2 text-sm text-zinc-600 dark:text-zinc-300 placeholder:text-zinc-400 transition-colors hover:bg-white dark:hover:bg-white/10">
-          {dict.ui.searchPlaceholder}
-        </div>
-        <div className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-400">
-          ⌘K
-        </div>
+        <Search
+          className={cn(
+            "h-4 w-4 text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300",
+            !compact && "absolute left-3 top-1/2 -translate-y-1/2",
+          )}
+        />
+        {!compact && (
+          <>
+            <div className="rounded-xl border border-white/60 bg-white/90 px-9 py-2 text-sm text-zinc-600 transition-colors hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-zinc-300 dark:hover:bg-white/10">
+              {dict.ui.searchPlaceholder}
+            </div>
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-400">
+              ⌘K
+            </div>
+          </>
+        )}
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>

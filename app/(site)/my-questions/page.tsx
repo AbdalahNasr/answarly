@@ -15,6 +15,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Search, Plus, Edit, Trash, Filter, Eye, EyeOff, Image, Check, ChevronsUpDown } from 'lucide-react'
 import { EditQuestionAdvancedDialog } from '@/components/edit-question-advanced-dialog'
+import { QuestionListSkeleton } from '@/components/ui/skeletons'
 import { cn } from '@/lib/utils'
 
 import { useI18n } from '@/components/i18n'
@@ -392,11 +393,7 @@ export default function MyQuestionsPage() {
   }
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
-      </div>
-    )
+    return <QuestionListSkeleton />
   }
 
   return (

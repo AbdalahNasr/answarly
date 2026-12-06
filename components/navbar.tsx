@@ -16,7 +16,7 @@ import {
 import GlobalSearch from "@/components/global-search"
 import LanguageToggle from "@/components/language-toggle"
 import ThemeToggle from "@/components/theme-toggle"
-import { LogOut, User, FileText, Menu } from "lucide-react"
+import { LogOut, User, FileText, Menu, X } from "lucide-react"
 import { useRouter, usePathname } from "next/navigation"
 import { useToast } from "@/hooks/use-toast"
 import { useState, useEffect } from "react"
@@ -33,10 +33,15 @@ export default function Navbar() {
   const [authReady, setAuthReady] = useState(false)
   const [avatarLoaded, setAvatarLoaded] = useState(false)
   const [mounted, setMounted] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  useEffect(() => {
+    setMobileMenuOpen(false)
+  }, [pathname])
   
   useEffect(() => {
     if (!mounted) return
@@ -166,9 +171,8 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-white/40 dark:border-white/10 bg-gradient-to-b from-white/70 to-white/40 dark:from-[#0a0b1a]/70 dark:to-[#0a0b1a]/40 backdrop-blur supports-[backdrop-filter]:bg-transparent transition-colors duration-500">
-      <div className="container mx-auto px-4 md:px-6 h-14 flex items-center justify-between">
-        {/* Left side - Logo */}
-        <Link href="/" className="flex items-center gap-2">
+      <div className="container mx-auto flex h-14 items-center justify-between gap-3 px-4 md:px-6">
+        <Link href="/" className="flex shrink-0 items-center gap-2">
           <div className="relative flex h-8 w-8 items-center justify-center rounded-xl text-white">
             <span className="absolute inset-0 rounded-xl bg-gradient-to-br from-fuchsia-600 via-indigo-600 to-pink-600" />
             <span className="relative text-xs font-bold">Q&A</span>
@@ -177,13 +181,13 @@ export default function Navbar() {
           <span className="sr-only">Answerly Home</span>
         </Link>
 
-        {/* Center - Main navigation links */}
-        <nav className="hidden md:flex items-center gap-6 text-sm">
+        <nav className="hidden items-center gap-5 text-sm xl:flex">
           {mainLinks.map((l) => (
             <Link
               key={l.href}
               href={l.href}
               prefetch={true}
+              aria-current={pathname === l.href ? "page" : undefined}
               className="text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors"
             >
               {l.label}
@@ -195,6 +199,7 @@ export default function Navbar() {
                 key={l.href}
                 href={l.href}
                 prefetch={true}
+                aria-current={pathname === l.href ? "page" : undefined}
                 className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors font-medium"
               >
                 {l.label}
@@ -203,13 +208,10 @@ export default function Navbar() {
           </ClientOnly>
         </nav>
 
-        {/* Right side - Search, Language, Theme, Auth */}
-        <div className="flex items-center gap-4">
+        <div className="hidden shrink-0 items-center gap-3 xl:flex">
           <GlobalSearch />
           <LanguageToggle />
           <ThemeToggle />
-          
-          {/* Auth Link - Hide on auth pages and only show when auth is ready and not logged in */}
           <ClientOnly>
             {!isAuthPage && authReady && !isLoggedIn && (
               <Link
@@ -222,7 +224,6 @@ export default function Navbar() {
             )}
           </ClientOnly>
 
-          {/* Profile Avatar - Only show when auth is ready and logged in */}
           <ClientOnly>
             {authReady && isLoggedIn && user && (
               <DropdownMenu>
@@ -279,26 +280,32 @@ export default function Navbar() {
           </ClientOnly>
         </div>
 
-        {/* Mobile menu */}
-        <div className="md:hidden flex items-center gap-2">
-          <GlobalSearch />
-          <LanguageToggle />
+        <div className="flex shrink-0 items-center gap-1 xl:hidden">
+          <GlobalSearch compact />
+          <LanguageToggle compact />
           <ThemeToggle />
-          <DropdownMenu>
+          <DropdownMenu open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
                 size="icon"
-                className="rounded-xl bg-white/80 dark:bg-white/5 border-white/60 dark:border-white/10"
+                className="size-9 shrink-0 rounded-full border-white/60 bg-white/80 dark:border-white/10 dark:bg-white/5"
+                aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+                aria-expanded={mobileMenuOpen}
               >
-                <Menu className="h-4 w-4" />
-                <span className="sr-only">Open menu</span>
+                {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-48">
+            <DropdownMenuContent align="end" className="w-64 p-2">
               {mainLinks.map((l) => (
                 <DropdownMenuItem key={l.href} asChild>
-                  <Link href={l.href}>{l.label}</Link>
+                  <Link
+                    href={l.href}
+                    aria-current={pathname === l.href ? "page" : undefined}
+                    className={pathname === l.href ? "font-semibold text-primary" : ""}
+                  >
+                    {l.label}
+                  </Link>
                 </DropdownMenuItem>
               ))}
               <ClientOnly>
@@ -307,6 +314,16 @@ export default function Navbar() {
                     <Link href={l.href} className="text-indigo-600 dark:text-indigo-400">{l.label}</Link>
                   </DropdownMenuItem>
                 ))}
+              </ClientOnly>
+              <ClientOnly>
+                {authReady && isLoggedIn && user && (
+                  <DropdownMenuItem asChild>
+                    <Link href={`/profile/${user.id || user._id}`}>
+                      <User className="mr-2 h-4 w-4" />
+                      <span>Profile</span>
+                    </Link>
+                  </DropdownMenuItem>
+                )}
               </ClientOnly>
               <ClientOnly>
                 {!isAuthPage && authLink && (
